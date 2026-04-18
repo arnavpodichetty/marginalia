@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Marginalia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;1,8..60,300;1,8..60,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="articles.js"></script>
+<style>
+  /* ── Dark mode (default) ── */
+  :root {
+    --bg: #1a1a1a;
+    --surface: #222222;
+    --border: #2e2e2e;
+    --border-hover: #444444;
+    --text: #c8c8c8;
+    --text-dim: #888888;
+    --text-muted: #555555;
+    --accent: #b8956a;
+    --accent-dim: #7a6448;
+    --white: #ebebeb;
+  }
+
+  /* ── Light mode ── */
+  :root[data-theme="light"] {
+    --bg: #f5f2ed;
+    --surface: #eeebe4;
+    --border: #d8d3c8;
+    --border-hover: #b0a898;
+    --text: #3a3530;
+    --text-dim: #6a6358;
+    --text-muted: #9a9088;
+    --accent: #7a5c38;
+    --accent-dim: #9e7a50;
+    --white: #1a1612;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: 18px;
+    line-height: 1.7;
+    min-height: 100vh;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  /* ── Theme toggle ── */
+  .theme-toggle {
+    position: fixed;
+    top: 1.5rem;
+    right: 1.5rem;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: 'Source Serif 4', serif;
+    font-size: 0.75rem;
+    font-weight: 300;
+    letter-spacing: 0.1em;
+    padding: 0.35rem 0.75rem;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+    z-index: 100;
+  }
+
+  .theme-toggle:hover {
+    color: var(--accent);
+    border-color: var(--border-hover);
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 5rem 0 3.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .site-name {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(2.4rem, 5vw, 3.6rem);
+    font-weight: 400;
+    font-style: italic;
+    color: var(--white);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 0.6rem;
+  }
+
+  .site-desc {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    font-weight: 300;
+  }
+
+  /* ── Filters ── */
+  .filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 1.75rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .filter {
+    font-family: 'Source Serif 4', serif;
+    font-size: 0.8rem;
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid transparent;
+    padding: 0.3rem 0.75rem;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .filter:hover { color: var(--text-dim); border-color: var(--border); }
+  .filter.active { color: var(--accent); border-color: var(--border-hover); }
+
+  /* ── Entry list ── */
+  .article-list { list-style: none; }
+
+  .entry {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 2rem;
+    padding: 2rem 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .entry:hover { border-bottom-color: var(--border-hover); }
+
+  .entry-tag {
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent-dim);
+    font-weight: 300;
+    margin-bottom: 0.5rem;
+  }
+
+  .entry-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.45rem;
+    font-weight: 400;
+    color: var(--white);
+    line-height: 1.3;
+    transition: color 0.2s;
+  }
+
+  .entry:hover .entry-title { color: var(--accent); }
+
+  .entry-date {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 300;
+    white-space: nowrap;
+    font-style: italic;
+  }
+
+  /* ── Article view ── */
+  #article-view {
+    display: none;
+    animation: fadeIn 0.35s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .back {
+    display: inline-block;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 3.5rem 0 2.5rem;
+    cursor: pointer;
+    transition: color 0.2s;
+    background: none;
+    border: none;
+    font-family: 'Source Serif 4', serif;
+    font-weight: 300;
+  }
+
+  .back:hover { color: var(--accent); }
+  .back::before { content: '← '; }
+
+  .art-tag {
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent-dim);
+    font-weight: 300;
+    margin-bottom: 1rem;
+  }
+
+  .art-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-weight: 400;
+    font-style: italic;
+    color: var(--white);
+    line-height: 1.2;
+    margin-bottom: 0.75rem;
+  }
+
+  .art-date {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-weight: 300;
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── Prose ── */
+  .prose {
+    font-size: 1.05rem;
+    line-height: 1.9;
+    color: var(--text);
+    font-weight: 300;
+    padding-bottom: 4rem;
+  }
+
+  .prose p { margin-bottom: 1.4rem; }
+  .prose p + p { text-indent: 1.5em; }
+
+  .prose h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--white);
+    margin: 3rem 0 1rem;
+    text-indent: 0;
+  }
+
+  .prose h3 {
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent-dim);
+    font-weight: 400;
+    margin: 2.5rem 0 1rem;
+    text-indent: 0;
+  }
+
+  .prose strong { color: var(--white); font-weight: 400; }
+  .prose em { font-style: italic; }
+
+  .prose blockquote {
+    margin: 2rem 0;
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--accent-dim);
+    color: var(--text-dim);
+    font-style: italic;
+    text-indent: 0;
+  }
+
+  .prose ul, .prose ol {
+    margin: 1rem 0 1.4rem 1.4rem;
+    text-indent: 0;
+  }
+
+  .prose li { margin-bottom: 0.4rem; }
+
+  .prose a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--accent-dim);
+  }
+
+  .prose code {
+    font-family: 'Courier New', monospace;
+    font-size: 0.85em;
+    background: var(--surface);
+    padding: 0.1em 0.4em;
+    border-radius: 2px;
+    color: var(--accent);
+  }
+
+  .prose-end {
+    font-style: italic;
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    text-align: center;
+    padding: 1rem 0 4rem;
+  }
+
+  /* ── Footer ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem 0 3.5rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 300;
+  }
+
+  /* ── Loading state ── */
+  .loading {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 0.95rem;
+    padding: 2rem 0;
+  }
+
+  @media (max-width: 540px) {
+    .wrap { padding: 0 1.25rem; }
+    header { padding: 3rem 0 2.5rem; }
+    .entry { grid-template-columns: 1fr; gap: 0.4rem; }
+    .entry-date { display: none; }
+    .theme-toggle { top: 1rem; right: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">light</button>
+
+<div class="wrap">
+
+  <!-- ═══ INDEX ═══ -->
+  <div id="index-view">
+    <header>
+      <div class="site-name">The Marginalia</div>
+      <div class="site-desc">pondering</div>
+    </header>
+    <div class="filter-row" id="filters"></div>
+    <ul class="article-list" id="article-list"></ul>
+    <footer>a private archive.</footer>
+  </div>
+
+  <!-- ═══ ARTICLE ═══ -->
+  <div id="article-view">
+    <button class="back" onclick="showIndex()">all entries</button>
+    <div class="art-tag" id="av-tag"></div>
+    <h1 class="art-title" id="av-title"></h1>
+    <div class="art-date" id="av-date"></div>
+    <div class="prose" id="av-body"></div>
+    <div class="prose-end">❧</div>
+    <footer>a private archive.</footer>
+  </div>
+
+</div>
+
+<script>
+  // ── Theme ──
+  function toggleTheme() {
+    const root = document.documentElement;
+    const btn = document.getElementById('theme-toggle');
+    const isLight = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', isLight ? 'dark' : 'light');
+    btn.textContent = isLight ? 'light' : 'dark';
+    localStorage.setItem('theme', isLight ? 'dark' : 'light');
+  }
+
+  const savedTheme = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  document.getElementById('theme-toggle').textContent = savedTheme === 'light' ? 'dark' : 'light';
+
+  // ── Article loading ──
+  // Fetches .md files from the articles/ folder at runtime.
+  // NOTE: This requires the site to be served over HTTP (not opened
+  // directly as a file://). Run a simple local server with:
+  //   npx serve .   or   python3 -m http.server
+  // Or just host it anywhere (Netlify, GitHub Pages, etc.)
+
+  let active = 'all';
+  let cache = {};
+
+  async function fetchArticle(file) {
+    if (cache[file]) return cache[file];
+    const res = await fetch(`articles/${file}`);
+    if (!res.ok) throw new Error(`Could not load ${file}`);
+    const text = await res.text();
+    cache[file] = text;
+    return text;
+  }
+
+  function renderFilters() {
+    const tags = ['all', ...new Set(ARTICLES.map(a => a.tag))];
+    document.getElementById('filters').innerHTML = tags.map(t =>
+      `<button class="filter ${t === active ? 'active' : ''}" data-tag="${t}">${t}</button>`
+    ).join('');
+    document.querySelectorAll('.filter').forEach(b =>
+      b.addEventListener('click', () => { active = b.dataset.tag; renderFilters(); renderList(); })
+    );
+  }
+
+  function renderList() {
+    const filtered = active === 'all' ? ARTICLES : ARTICLES.filter(a => a.tag === active);
+    document.getElementById('article-list').innerHTML = filtered.map(a => {
+      const idx = ARTICLES.indexOf(a);
+      return `<li class="entry" data-i="${idx}">
+        <div>
+          <div class="entry-tag">${a.tag}</div>
+          <div class="entry-title">${a.title}</div>
+        </div>
+        <div class="entry-date">${a.date}</div>
+      </li>`;
+    }).join('');
+    document.querySelectorAll('.entry').forEach(el =>
+      el.addEventListener('click', () => openArticle(+el.dataset.i))
+    );
+  }
+
+  async function openArticle(i, pushState = true) {
+    const a = ARTICLES[i];
+    document.getElementById('av-tag').textContent = a.tag;
+    document.getElementById('av-title').textContent = a.title;
+    document.getElementById('av-date').textContent = a.date;
+    document.getElementById('av-body').innerHTML = `<p class="loading">loading...</p>`;
+    document.getElementById('index-view').style.display = 'none';
+    document.getElementById('article-view').style.display = 'block';
+    window.scrollTo(0, 0);
+
+    if (pushState) history.pushState({ article: i }, '', `#${a.file}`);
+
+    try {
+      const md = await fetchArticle(a.file);
+      document.getElementById('av-body').innerHTML = marked.parse(md);
+    } catch (e) {
+      document.getElementById('av-body').innerHTML =
+        `<p style="color:var(--text-muted);font-style:italic">
+          Couldn't load this article. Make sure you're running the site through a local server
+          (try: <code>npx serve .</code> in this folder) rather than opening the HTML file directly.
+        </p>`;
+    }
+  }
+
+  function showIndex(pushState = true) {
+    document.getElementById('index-view').style.display = 'block';
+    document.getElementById('article-view').style.display = 'none';
+    window.scrollTo(0, 0);
+    if (pushState) history.pushState({ article: null }, '', window.location.pathname);
+  }
+
+  window.addEventListener('popstate', e => {
+    if (e.state && e.state.article != null) {
+      openArticle(e.state.article, false);
+    } else {
+      showIndex(false);
+    }
+  });
+
+  // Handle direct link to an article via hash on page load
+  const initHash = window.location.hash.slice(1);
+  const initIdx = initHash ? ARTICLES.findIndex(a => a.file === initHash) : -1;
+  if (initIdx !== -1) {
+    history.replaceState({ article: initIdx }, '', `#${initHash}`);
+    openArticle(initIdx, false);
+  } else {
+    history.replaceState({ article: null }, '', window.location.pathname);
+  }
+
+  renderFilters();
+  renderList();
+</script>
+</body>
+</html>
